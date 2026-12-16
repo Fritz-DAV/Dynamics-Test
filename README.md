@@ -1,7 +1,8 @@
 # Dynamics-Test
-
-A Python command-line client for Dynamics 365 Finance and Operations (F&O)
-and Customer Service (Dataverse). It discovers OData entity sets and fields,
+This repository provides a Python command-line client for testing Dynamics
+365 Finance and Operations (F&O) and Customer Service (Dataverse) access,
+including the data and workflows available through the Dynamics MCP connection.
+It discovers OData entity sets and fields,
 reads records, proposes field updates or creates records such as purchase
 requisitions, and ranks in-stock products for a project and region.
 
