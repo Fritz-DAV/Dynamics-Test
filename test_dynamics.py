@@ -18,6 +18,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.requests.append((self.command, self.path, self.headers.get("Authorization")))
+        if self.path == "/data/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/other")
+            self.end_headers()
+            return
         if self.path == "/data/$metadata":
             body = b'''<edmx:Edmx xmlns:edmx="edmx" xmlns="edm"><edmx:DataServices>
                 <Schema Namespace="Demo"><EntityType Name="Pump">
@@ -38,6 +43,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_PATCH(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         self.requests.append((self.command, self.path, self.headers.get("If-Match"), json.loads(body)))
+        if json.loads(body).get("Name") == "conflict":
+            self.send_response(412)
+            self.end_headers()
+            return
         self.send_response(204)
         self.end_headers()
 
@@ -89,6 +98,14 @@ class ClientTests(unittest.TestCase):
         with patch.object(self.client, "json", return_value=({"Name": "old"}, {})):
             with self.assertRaises(dynamics.DynamicsError):
                 dynamics.update(self.client, "Pumps", "'1'", {"Name": "new"})
+        with self.assertRaises(dynamics.DynamicsError):
+            self.client.request("redirect")
+        self.assertNotIn("/other", [request[1] for request in Handler.requests])
+
+    def test_conflict_requires_another_review(self):
+        with patch("builtins.input", return_value="yes"), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(dynamics.DynamicsError, "record changed"):
+                dynamics.update(self.client, "Pumps", "'1'", {"Name": "conflict"})
 
 
 class RecommendationTests(unittest.TestCase):
